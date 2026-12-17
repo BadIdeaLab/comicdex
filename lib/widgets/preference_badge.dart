@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 /// than on the card happening to build one more decorated box.
 const Key platinumBadgeKey = Key('comic-card-preference-platinum');
 const Key goldBadgeKey = Key('comic-card-preference-gold');
+const Key bronzeBadgeKey = Key('comic-card-preference-bronze');
 
-/// Marks a comic whose tags score in the top of the user's own library (P84).
+/// Marks a comic that meets a home feed preference threshold.
 ///
 /// Placed bottom-right of the cover: top-left belongs to the language badge
 /// (P70) and top-right to the selection circle, neither of which may be
@@ -42,17 +43,48 @@ class PreferenceBadge extends StatelessWidget {
     Color(0xFFC08A26),
   ];
 
+  static const List<Color> _bronzePlate = <Color>[
+    Color(0xFFF2C6AB),
+    Color(0xFFE0A17C),
+    Color(0xFFC78160),
+    Color(0xFFAE684A),
+  ];
+
   @override
   Widget build(BuildContext context) {
-    if (tier == PreferenceTier.none) return const SizedBox.shrink();
-    final isPlatinum = tier == PreferenceTier.platinum;
+    // Each plate also has its own silhouette at thumbnail size.
+    final style = switch (tier) {
+      PreferenceTier.none => null,
+      PreferenceTier.bronze => (
+        key: bronzeBadgeKey,
+        plate: _bronzePlate,
+        rim: const Color(0xCCFFDDC6),
+        icon: Icons.workspace_premium,
+        ink: const Color(0xFF492314),
+      ),
+      PreferenceTier.gold => (
+        key: goldBadgeKey,
+        plate: _goldPlate,
+        rim: const Color(0xCCFFF3CC),
+        icon: Icons.star,
+        ink: const Color(0xFF6B4A12),
+      ),
+      PreferenceTier.platinum => (
+        key: platinumBadgeKey,
+        plate: _platinumSheen,
+        rim: const Color(0xCCFFFFFF),
+        icon: Icons.diamond,
+        ink: const Color(0xFF4A5A6B),
+      ),
+    };
+    if (style == null) return const SizedBox.shrink();
 
     return Positioned(
       right: 6,
       bottom: 6,
       child: IgnorePointer(
         child: Container(
-          key: isPlatinum ? platinumBadgeKey : goldBadgeKey,
+          key: style.key,
           width: 22,
           height: 22,
           decoration: BoxDecoration(
@@ -60,18 +92,10 @@ class PreferenceBadge extends StatelessWidget {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: isPlatinum ? _platinumSheen : _goldPlate,
+              colors: style.plate,
             ),
             borderRadius: BorderRadius.circular(6),
-            // Both plates are light, and a cover can be any brightness at
-            // all. Without the rim and the drop shadow the badge dissolves
-            // into a pale cover — the same reason the language badge sits on
-            // a dark plate.
-            border: Border.all(
-              color: isPlatinum
-                  ? const Color(0xCCFFFFFF)
-                  : const Color(0xCCFFF3CC),
-            ),
+            border: Border.all(color: style.rim),
             boxShadow: const <BoxShadow>[
               BoxShadow(
                 color: Color(0x73000000),
@@ -80,18 +104,7 @@ class PreferenceBadge extends StatelessWidget {
               ),
             ],
           ),
-          child: Icon(
-            // Different glyphs, not only different colours: gold and platinum
-            // are indistinguishable to a colour-blind viewer, and a low
-            // saturation sheen is hard to read at this size for anyone.
-            isPlatinum ? Icons.diamond : Icons.star,
-            size: 13,
-            // Dark on a light plate. A white glyph, which the plan first
-            // assumed, would vanish into the sheen.
-            color: isPlatinum
-                ? const Color(0xFF4A5A6B)
-                : const Color(0xFF6B4A12),
-          ),
+          child: Icon(style.icon, size: 13, color: style.ink),
         ),
       ),
     );

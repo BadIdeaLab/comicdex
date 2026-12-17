@@ -5,6 +5,7 @@ import 'package:concept_nhv/application/feed/search_comics_use_case.dart';
 import 'package:concept_nhv/models/comic.dart';
 import 'package:concept_nhv/models/comic_search_response.dart';
 import 'package:concept_nhv/models/comic_tag.dart';
+import 'package:concept_nhv/models/popular_sort_type.dart';
 import 'package:concept_nhv/services/nhentai_api_client.dart';
 import 'package:concept_nhv/services/search_query_builder.dart';
 import 'package:concept_nhv/state/comic_feed_model.dart';
@@ -46,6 +47,38 @@ void main() {
       result: <dynamic>[sampleComic(id: id)].cast(),
       numPages: 5,
     );
+
+    test('only measures consecutive default pages starting at one', () async {
+      final model = buildModel(
+        _SequenceGateway([for (var i = 0; i < 9; i++) page('$i')]),
+      );
+      expect(model.canMeasureHomeFeed, isFalse);
+      await model.loadHomeFeed();
+      expect(model.canMeasureHomeFeed, isTrue);
+      await model.fetchNextPage();
+      expect(model.canMeasureHomeFeed, isTrue);
+      await model.searchComics(query: 'test', page: 3);
+      expect(model.canMeasureHomeFeed, isFalse);
+      await model.loadHomeFeed(page: 4);
+      expect(model.canMeasureHomeFeed, isFalse);
+      await model.jumpToPage(5);
+      expect(model.canMeasureHomeFeed, isFalse);
+      model.setTagFilters(['test']);
+      await model.loadHomeFeed(clearComic: true);
+      model.setTagFilters([]);
+      expect(model.canMeasureHomeFeed, isFalse);
+      await model.searchComics(
+        query: '',
+        sortType: PopularSortType.day,
+        clearComic: true,
+      );
+      expect(model.canMeasureHomeFeed, isFalse);
+      await model.refreshCurrentQuery();
+      expect(model.canMeasureHomeFeed, isTrue);
+      expect(model.comics, hasLength(1));
+      await model.fetchNextPage(page: 3);
+      expect(model.canMeasureHomeFeed, isFalse);
+    });
 
     group('isFetching', () {
       test(
@@ -165,6 +198,7 @@ void main() {
       expect(model.feedFailure, isNull);
       expect(model.pageLoaded, 2);
       expect(model.comics, hasLength(2));
+      expect(model.canMeasureHomeFeed, isTrue);
     });
 
     test('an empty page really does mean the end', () async {

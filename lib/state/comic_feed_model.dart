@@ -5,7 +5,7 @@ import 'package:concept_nhv/application/search/blocked_tags_repository.dart';
 import 'package:concept_nhv/models/collection_summary.dart';
 import 'package:concept_nhv/models/comic.dart';
 import 'package:concept_nhv/models/popular_sort_type.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 class ComicFeedModel extends ChangeNotifier {
   ComicFeedModel({
@@ -19,6 +19,7 @@ class ComicFeedModel extends ChangeNotifier {
   final BlockedTagsRepository blockedTagsRepository;
 
   final List<Comic> _comics = <Comic>[];
+  bool _startedAtDefaultHome = false;
   Future<List<CollectionSummary>>? collectionSummariesFuture;
   int pageLoaded = 1;
   int? _numPages;
@@ -53,6 +54,11 @@ class ComicFeedModel extends ChangeNotifier {
   /// throw left the flag raised for ever, and with it the infinite scroll
   /// switched off (P99).
   bool get isFetching => _inFlight > 0;
+
+  /// Only a contiguous run from page 1 can be used to calibrate badges.
+  /// Inspect what was actually loaded, not just the current search controls.
+  bool get canMeasureHomeFeed =>
+      kDebugMode && _startedAtDefaultHome && !isFetching && _comics.isNotEmpty;
 
   bool get noMorePage => _noMorePage;
   int? get numPages => _numPages;
@@ -123,6 +129,7 @@ class ComicFeedModel extends ChangeNotifier {
   }) async {
     if (clearComic) {
       _comics.clear();
+      if (kDebugMode) _startedAtDefaultHome = false;
       _noMorePage = false;
       _numPages = null;
       _sessionBlockedTags = await blockedTagsRepository.loadBlockedTags();
@@ -134,10 +141,11 @@ class ComicFeedModel extends ChangeNotifier {
       query,
       if (includeTagFilters) ..._tagFilters,
     ].where((s) => s.isNotEmpty).join(' ').trim();
+    final effectiveSort = sortType ?? sortByPopularType;
     final result = await searchComicsUseCase.execute(
       query: combinedQuery,
       page: page,
-      sortType: sortType ?? sortByPopularType,
+      sortType: effectiveSort,
       blockedTagQueries: _sessionBlockedTags,
     );
 
@@ -152,6 +160,14 @@ class ComicFeedModel extends ChangeNotifier {
 
     _noMorePage = result.noMorePage;
     if (!_noMorePage) {
+      if (kDebugMode) {
+        _startedAtDefaultHome =
+            combinedQuery.isEmpty &&
+            effectiveSort == null &&
+            (_comics.isEmpty
+                ? page == 1
+                : _startedAtDefaultHome && page == pageLoaded + 1);
+      }
       _comics.addAll(result.comics);
       _numPages = result.numPages;
     }

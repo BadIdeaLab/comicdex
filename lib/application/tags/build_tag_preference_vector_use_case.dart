@@ -26,28 +26,13 @@ class BuildTagPreferenceVectorUseCase {
   /// capped. See [_buildWeights].
   final double weightPercentile;
 
-  /// Badge thresholds, measured against the population the badges are shown
-  /// to: the home feed.
-  ///
-  /// The first attempt cut them from the kept library — the 80th and 95th
-  /// percentile of what the user already keeps — and no comic on the home
-  /// feed ever reached them. That is not a bug in the numbers, it is the
-  /// wrong population: a library is by construction full of its owner's
-  /// favourite tags, so "the top 5% of your library" is a bar the open site
-  /// almost never clears. Measured over 300 comics of real feed, the same
-  /// statistic scored median 0.20, p90 0.32, p98 0.45, max 0.62, against a
-  /// library-derived gold bar of 0.72.
-  ///
-  /// These two land near the feed's 95th and 99th percentile. In use that
-  /// came out slightly rarer — a gold or platinum every few pages — and
-  /// around two thirds of what they marked were comics the user would open.
-  ///
-  /// They are calibrated constants, not derived ones, so as the library
-  /// grows and the weights shift they will drift. Re-measuring means scoring
-  /// a few hundred feed comics against the current weights; the throwaway
-  /// readout that did it the first time is in the P84 plan's history.
-  static const double goldThreshold = 0.40;
-  static const double platinumThreshold = 0.55;
+  /// Fixed cutoffs calibrated on 1,000 distinct home feed comics (P84c).
+  /// 199 reached gold or higher, including 50 platinum. The proportions
+  /// can drift as the library and feed change. Recheck against the feed
+  /// because the user's saved library overrepresents favourite tags.
+  static const double bronzeThreshold = 0.36;
+  static const double goldThreshold = 0.43;
+  static const double platinumThreshold = 0.64;
 
   Future<TagPreferenceVector> execute() async {
     final grouped = await loadTagPreferencesUseCase.execute();
@@ -70,6 +55,7 @@ class BuildTagPreferenceVectorUseCase {
 
     return TagPreferenceVector(
       weights: weights,
+      bronzeThreshold: bronzeThreshold,
       goldThreshold: goldThreshold,
       platinumThreshold: platinumThreshold,
     );

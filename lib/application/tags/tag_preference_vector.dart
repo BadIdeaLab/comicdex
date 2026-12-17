@@ -4,40 +4,33 @@ import 'package:flutter/foundation.dart';
 
 /// How strongly a comic matches the user's taste, as shown on a cover badge.
 ///
-/// Two tiers rather than a number: the score's scale depends on the size and
+/// Tiers rather than a number: the score's scale depends on the size and
 /// shape of the user's library, so "92" would tell them nothing. See
 /// .codex/phases/P84-preference-scoring.md.
-enum PreferenceTier {
-  none,
+enum PreferenceTier { none, bronze, gold, platinum }
 
-  /// At or above the 80th percentile of the user's own kept comics.
-  gold,
-
-  /// At or above the 95th percentile — rare by construction.
-  platinum,
-}
-
-/// A weight per tag plus the two badge thresholds, built from the preference
+/// A weight per tag plus the badge thresholds, built from the preference
 /// ranking by [BuildTagPreferenceVectorUseCase].
 @immutable
 class TagPreferenceVector {
   const TagPreferenceVector({
     required this.weights,
+    this.bronzeThreshold,
     required this.goldThreshold,
     required this.platinumThreshold,
   });
 
   const TagPreferenceVector.empty()
     : weights = const <int, double>{},
+      bronzeThreshold = null,
       goldThreshold = null,
       platinumThreshold = null;
 
   /// Tag id to a weight in 0..1.
   final Map<int, double> weights;
 
-  /// Null when the library is too small for percentiles to mean anything —
-  /// with twenty comics the "95th percentile" is simply the best one, and a
-  /// badge for it would be a badge for nothing. No thresholds, no badges.
+  /// Small libraries can still score downloads, but have no badge thresholds.
+  final double? bronzeThreshold;
   final double? goldThreshold;
   final double? platinumThreshold;
 
@@ -80,12 +73,11 @@ class TagPreferenceVector {
     final platinum = platinumThreshold;
     if (gold == null || platinum == null) return PreferenceTier.none;
     final score = scoreComic(tagIds);
-    // A comic with no tag ids scores zero. Thresholds can themselves be zero
-    // on a library whose tags barely overlap, and a badge on every untagged
-    // comic would be worse than no badge at all.
     if (score <= 0) return PreferenceTier.none;
     if (score >= platinum) return PreferenceTier.platinum;
     if (score >= gold) return PreferenceTier.gold;
+    final bronze = bronzeThreshold;
+    if (bronze != null && score >= bronze) return PreferenceTier.bronze;
     return PreferenceTier.none;
   }
 }

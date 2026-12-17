@@ -72,6 +72,42 @@ void main() {
       expect(vector.tierFor(<int>[3]), PreferenceTier.none);
     });
 
+    test('balanced cutoffs are inclusive and leave scores unchanged', () {
+      final cases = <double, PreferenceTier>{
+        0.32: PreferenceTier.none,
+        0.359999: PreferenceTier.none,
+        0.36: PreferenceTier.bronze,
+        0.360001: PreferenceTier.bronze,
+        0.40: PreferenceTier.bronze,
+        0.429999: PreferenceTier.bronze,
+        0.43: PreferenceTier.gold,
+        0.430001: PreferenceTier.gold,
+        0.55: PreferenceTier.gold,
+        0.639999: PreferenceTier.gold,
+        0.64: PreferenceTier.platinum,
+        0.640001: PreferenceTier.platinum,
+      };
+      for (final entry in cases.entries) {
+        final weights = <int, double>{1: entry.key};
+        final before = TagPreferenceVector(
+          weights: weights,
+          bronzeThreshold: 0.32,
+          goldThreshold: 0.40,
+          platinumThreshold: 0.55,
+        );
+        final after = TagPreferenceVector(
+          weights: weights,
+          bronzeThreshold: BuildTagPreferenceVectorUseCase.bronzeThreshold,
+          goldThreshold: BuildTagPreferenceVectorUseCase.goldThreshold,
+          platinumThreshold: BuildTagPreferenceVectorUseCase.platinumThreshold,
+        );
+        const ids = <int>[1, 1, 999];
+        expect(after.scoreComic(ids), before.scoreComic(ids));
+        expect(after.tierFor(ids), entry.value, reason: 'score ${entry.key}');
+        expect(after.tierFor([999]), PreferenceTier.none);
+      }
+    });
+
     test('awards nothing while the thresholds are unknown', () {
       const unranked = TagPreferenceVector(
         weights: <int, double>{1: 1.0},
@@ -83,7 +119,7 @@ void main() {
     });
 
     test('the best of a mediocre batch still gets no badge', () {
-      // Thresholds come from the whole library, so a page whose best comic is
+      // Thresholds are fixed, so a page whose best comic is
       // ordinary must come back bare. A per-page threshold would hand this
       // batch a platinum badge for being the least bad.
       final tiers = <PreferenceTier>[
@@ -215,13 +251,21 @@ void main() {
       expect(vector.weights.containsKey(999), isFalse);
     });
 
-    test('withholds thresholds until the library is big enough', () async {
-      await seedLibrary(comics: 20);
+    test('enables all tiers only from 50 distinct kept comics', () async {
+      await seedLibrary(comics: 49);
 
       final vector = await buildUseCase().execute();
 
       expect(vector.weights, isNotEmpty);
       expect(vector.canRank, isFalse);
+      expect(vector.bronzeThreshold, isNull);
+      expect(vector.tierFor([rareTag]), PreferenceTier.none);
+      await favorite('c49', [ubiquitousTag]);
+      final eligible = await buildUseCase().execute();
+      expect(eligible.canRank, isTrue);
+      expect(eligible.bronzeThreshold, 0.36);
+      expect(eligible.goldThreshold, 0.43);
+      expect(eligible.platinumThreshold, 0.64);
     });
 
     test('uses thresholds calibrated against the home feed', () async {

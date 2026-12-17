@@ -11,7 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Renders both badge tiers over covers of different brightness and writes a
+/// Renders all badge tiers over covers of different brightness and writes a
 /// PNG, because "does the holographic sheen read as platinum or as mud" is not
 /// a question code review can answer (P84).
 ///
@@ -74,6 +74,7 @@ void main() {
                     for (final tier in <PreferenceTier>[
                       PreferenceTier.platinum,
                       PreferenceTier.gold,
+                      PreferenceTier.bronze,
                     ]) ...<Widget>[
                       Text(
                         tier.name,
@@ -84,6 +85,7 @@ void main() {
                           fontFamily: 'Roboto',
                           color: Colors.white,
                           fontSize: 11,
+                          decoration: TextDecoration.none,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -126,7 +128,7 @@ void main() {
     // the fake async zone a widget test runs in never lets it complete.
     final file = File(outPath);
     await tester.runAsync(() async {
-      final image = await boundary.toImage(pixelRatio: 6);
+      final image = await boundary.toImage(pixelRatio: 3);
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       file.parent.createSync(recursive: true);
       file.writeAsBytesSync(bytes!.buffer.asUint8List());

@@ -282,12 +282,12 @@ void main() {
     });
 
     group('preference badge', () {
-      // Scores are averaged over the matched tags and dampened by sqrt of
-      // their count, so two full-weight tags reach 1.41 and one reaches 1.0.
+      // A single 0.43 reaches gold. Two hits score 0.93 / sqrt(2) > 0.64.
       const vector = TagPreferenceVector(
-        weights: <int, double>{10: 1.0, 11: 1.0, 12: 0.2},
-        goldThreshold: 0.9,
-        platinumThreshold: 1.3,
+        weights: <int, double>{10: 0.43, 11: 0.50, 12: 0.32, 13: 0.36},
+        bronzeThreshold: 0.36,
+        goldThreshold: 0.43,
+        platinumThreshold: 0.64,
       );
 
       Future<void> pumpCard(
@@ -329,9 +329,29 @@ void main() {
         expect(find.byKey(platinumBadgeKey), findsNothing);
       });
 
+      testWidgets('bronze has a distinct medal and leaves taps alone', (
+        tester,
+      ) async {
+        await pumpCard(tester, tagIds: [13], preferenceVector: vector);
+        final badge = find.byKey(bronzeBadgeKey);
+        expect(tester.getSize(badge), const Size.square(22));
+        expect(find.byIcon(Icons.workspace_premium), findsOneWidget);
+        expect(find.byKey(goldBadgeKey), findsNothing);
+        expect(find.byKey(platinumBadgeKey), findsNothing);
+        expect(badge.hitTestable(), findsNothing);
+        await pumpCard(
+          tester,
+          tagIds: [13],
+          preferenceVector: vector,
+          showsPreferenceBadge: false,
+        );
+        expect(badge, findsNothing);
+      });
+
       testWidgets('leaves an ordinary comic unmarked', (tester) async {
         await pumpCard(tester, tagIds: <int>[12], preferenceVector: vector);
 
+        expect(find.byKey(bronzeBadgeKey), findsNothing);
         expect(find.byKey(goldBadgeKey), findsNothing);
         expect(find.byKey(platinumBadgeKey), findsNothing);
       });

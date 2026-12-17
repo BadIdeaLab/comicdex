@@ -2,6 +2,8 @@ import 'package:concept_nhv/models/collection_summary.dart';
 import 'package:concept_nhv/models/comic_card_data.dart';
 import 'package:concept_nhv/application/home/home_shell_controller.dart';
 import 'package:concept_nhv/application/reader/reader_launcher.dart';
+import 'package:concept_nhv/application/tags/home_feed_measurement.dart';
+import 'package:concept_nhv/application/tags/tag_preference_vector.dart';
 import 'package:concept_nhv/state/comic_feed_model.dart';
 import 'package:concept_nhv/state/download_manager_model.dart';
 import 'package:concept_nhv/state/home_ui_model.dart';
@@ -23,6 +25,7 @@ import 'package:concept_nhv/widgets/tag_actions_sheet.dart';
 import 'package:concept_nhv/widgets/tag_preference_sliver.dart';
 import 'package:concept_nhv/widgets/tracking/tracked_artists_card.dart';
 import 'package:concept_nhv/widgets/tracking/tracking_bell_action.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -186,6 +189,33 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
+  void _showHomeMeasurement(BuildContext context) {
+    final feed = context.read<ComicFeedModel>();
+    final vector = context.read<TagPreferenceVector?>();
+    final report = feed.canMeasureHomeFeed && vector != null
+        ? measureHomeFeed(feed.comics!, vector)
+        : null;
+    if (report != null) debugPrint(report);
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        scrollable: true,
+        content: SelectableText(
+          report ??
+              'Wait for preferences and the default home feed. Start at page 1 '
+                  'without a search, tag filters or popular sorting. '
+                  'At least 50 saved comics and ranked tags are required.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildHomeAppBar(BuildContext context) {
     return Consumer<HomeUiModel>(
       builder: (context, homeUiModel, _) {
@@ -206,6 +236,12 @@ class _HomeShellState extends State<HomeShell> {
               // Renders nothing unless a tracked artist has published, which
               // keeps the search field its usual width the rest of the time.
               const TrackingBellAction(),
+              if (kDebugMode && const bool.fromEnvironment('P84B_MEASURE'))
+                IconButton(
+                  tooltip: 'Measure home feed',
+                  icon: const Icon(Icons.analytics_outlined),
+                  onPressed: () => _showHomeMeasurement(context),
+                ),
               IconButton.filledTonal(
                 onPressed: context.watch<ComicFeedModel>().isFetching
                     ? null
