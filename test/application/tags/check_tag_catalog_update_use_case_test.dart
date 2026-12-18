@@ -10,6 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../test_support/fakes/fake_remote_asset_fetcher.dart';
 
 void main() {
+  test('catalog files follow the latest versioned app release', () {
+    const root =
+        'https://github.com/BadIdeaLab/comicdex/releases/latest/download';
+    expect(tagCatalogVersionUrl, '$root/tag_catalog.version');
+    expect(tagCatalogReleaseUrl, '$root/tag_catalog.bin');
+  });
+
   test('returns the candidate version when it is newer', () async {
     final service = LocalTagCatalogService.fromEntries(
       const <LocalTagCatalogEntry>[],

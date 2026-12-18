@@ -16,6 +16,13 @@
     own machine.
     <br />
     <br />
+    <a href="https://github.com/BadIdeaLab/comicdex/releases/latest/download/app-release.apk">Download Android APK</a>
+    ·
+    <a href="https://github.com/BadIdeaLab/comicdex/releases/latest/download/nhviewer-ios-unsigned.ipa">Download unsigned iOS IPA</a>
+    ·
+    <a href="https://github.com/BadIdeaLab/comicdex/releases">All releases</a>
+    <br />
+    <br />
     <a href="https://github.com/BadIdeaLab/comicdex/issues">Report Bug</a>
     ·
     <a href="https://github.com/BadIdeaLab/comicdex/issues">Request Feature</a>

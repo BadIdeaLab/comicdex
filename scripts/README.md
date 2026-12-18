@@ -49,8 +49,9 @@ python scripts/build_tag_catalog.py --version 2026-08-01   # 覆寫版本標記�
 
 執行完會印出總筆數、各類型筆數與 `assets/tag_catalog.bin` 的實際檔案大小，請先確認大小
 可接受再提交進版本庫。`assets/tag_catalog.bin` 和 `assets/tag_catalog.version` commit 進
-`main` 後，`flutter-workflow-apk.yml` 會自動把兩者一起附到 `latest-build` release，不需要
-手動上傳。
+`main` 後，`flutter-workflow-app.yml` 會將完整的標籤檔與版本檔隨 APK 和未簽署的 IPA 一起發布。
+新版 App 經由 [版本檔](https://github.com/BadIdeaLab/comicdex/releases/latest/download/tag_catalog.version)
+與 [標籤檔](https://github.com/BadIdeaLab/comicdex/releases/latest/download/tag_catalog.bin) 的固定網址取得更新。
 
 **重新產生 `tag_raw.json` 時的節流規則**：`fetch_tags.py` 對 nhentai 站方 API 做了
 1.5 秒的請求間隔與 429 時的重試退避（`[10s, 30s, 60s]`），這是避免短時間大量請求觸發
@@ -151,14 +152,21 @@ build 會以一長串 `No target "<舊名稱>"` 失敗。
 
 ---
 
-## CI：flutter-workflow-windows.yml
+## App 發布
+
+每次兩個平台都建置成功後，`.github/scripts/publish-app.sh` 會建立指向建置提交的獨立 Tag 與 Release。
+格式為 `v年.月.日-短提交碼-執行序號.嘗試次數`，日期採台北時間。同一天重建或重跑都保留先前版本。
+只有發布時仍為 `main` 最新提交的主線建置可更新 [Latest](https://github.com/BadIdeaLab/comicdex/releases/latest)。
+
+四個檔案的正式固定路徑為 `releases/latest/download/<檔名>`。原 `releases/download/latest-build/<檔名>`
+供既有書籤及舊版 App 相容使用，發布後只同步內容有變的檔案。相容 Tag 保持原位，
+要取得該次建置的原始碼請使用版本化 Release。若相容副本同步失敗，先核對 Latest 的四個檔案，再重跑發布工作。
+
+## Windows 備份伺服器發布
 
 `.github/workflows/flutter-workflow-windows.yml` 在 push 到 `main` 且動到
 `desktop_backup_server/**` 或 `package_windows.ps1` 時，於 `windows-latest` 上建置、測試、
-打包，並把 zip 附到 `latest-build` release——和 APK／IPA 共用同一個 release tag。
-
-三份 workflow 共用 `concurrency: latest-build-release`，否則同一次 push 觸發的多個 workflow
-會同時搶著建立 release，變成好幾個而不是一個被更新。
+打包，並把 zip 附到獨立的 `latest-build-server` Release。此工作保留 App 的 Latest 標記。
 
 **CI 用 `-RequireCrt`**：找不到 VC++ 執行階段就直接讓 build 失敗。CI 裡沒有人會看警告，缺了
 那三個 DLL 的 zip 會照樣被發布，然後在別人的電腦上無聲地打不開——寧可紅一次。
